@@ -4,8 +4,6 @@
 -- nvim-hlslens bridge is gone (hlslens.lua still owns the inline lens).
 return {
   'petertriho/nvim-scrollbar',
-  -- v2 lands on main 2026-11-16; drop this line after the cutover.
-  branch = 'refactor/v2',
   event = { 'BufReadPost', 'BufNewFile' },
   dependencies = {
     'lewis6991/gitsigns.nvim',

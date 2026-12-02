@@ -17,12 +17,6 @@
 - **Next Step:** Restart running Claude sessions (or `/hooks` in each). Let one sit idle about a minute: its tab should go red with `🔔`, then clear when you answer.
 - **Reference:** `~/work/dotfiles/system-fixes/claude-kitty-tab-alert/README.md`; dotfiles `31844b4`…`5eec12f`
 
-### Unpin nvim-scrollbar from `refactor/v2` (after 2026-11-16)
-- **Status:** Unblocked. Checked 2026-12-02: our locked commit `577c488` is an ancestor of upstream `main` (`83b7e46`).
-- **Started:** 2026-10-23
-- **Next Step:** Delete `branch = 'refactor/v2'` in `lua/custom/plugins/scrollbar.lua`, `:Lazy update nvim-scrollbar`, and confirm lazy-lock shows `"branch": "main"`.
-- **Reference:** `9aa3049`; memory `todo.md`
-
 ### CopilotChat intermittent "Model not found"
 - **Status:** Traced to 300 s caching of failed model fetches; root cause unknown. Model is now `claude-sonnet-5.5`.
 - **Started:** 2026-10 (week of 10-12)
@@ -39,6 +33,11 @@ The 2026-12-01 plugin update pulled markview `e22d67e`, which has invalid Lua (`
 - **Review floor:** all 1770 Lua files in the 22 plugins compile (`loadfile`); the same checker rejects the broken `e22d67e` file. Headless opens of lua, markdown, json, sql, php and yaml gave no errors beyond the known benign markdown E31. Features not individually exercised; json opened without treesitter highlighting, and whether that is new was not checked.
 - **Gotcha:** never test with `NVIM_APPNAME=nvim-kickstart`. `~/.config/nvim` is a symlink here, so that name shares this `lazy-lock.json` but uses an old data dir, and it rewrote the lockfile with stale commits. Restored exactly (git blob hash matched). Use plain `nvim --headless`.
 - **Commits:** `a7c630f`
+- **Status:** Complete
+
+### `config` nvim-scrollbar moved from `refactor/v2` to `main`
+Bernie dropped the `branch` pin from the spec and updated; lazy-lock now shows `"branch": "main"` at `83b7e46`, the newest upstream commit at the time. Closes the open thread from 2026-10-23. Verified in a pseudo-terminal: the bar float drew on `init.lua` (39 rows, 39 extmarks) with no scrollbar error.
+- **Artifact:** `lua/custom/plugins/scrollbar.lua`
 - **Status:** Complete
 
 ## 2026-11-10
@@ -76,7 +75,7 @@ Dropped `'n'` from `hybrid_modes`.
 ### `config` nvim-scrollbar v2 migration
 Migrated to the v2 config on the `refactor/v2` branch and removed the hlslens bridge.
 - **Commits:** `9aa3049`
-- **Status:** Complete; unpin pending (Open Threads)
+- **Status:** Complete; unpinned 2026-12-02
 
 ## 2026-10-20
 
