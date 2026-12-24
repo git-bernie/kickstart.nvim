@@ -374,6 +374,9 @@ end
 vim.opt.undodir = vim.env.HOME .. '/.undodir//'
 vim.opt.undofile = true
 
+-- Files on the encrypted /data partition keep their undo, backup and swap there.
+require('custom.encrypted_state').setup()
+
 -- Case-insensitive searching UNLESS \C or one or more capital letters in the search term
 vim.opt.ignorecase = true
 vim.opt.smartcase = true
