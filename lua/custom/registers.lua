@@ -1,7 +1,9 @@
 -- Look up security findings (S203) and decisions (D527) without leaving Neovim.
 --
--- The lists come from the shell scripts `sr -l` and `dq -l`
--- (~/work/dotfiles/bin), so filtering and order match the terminal.
+-- Findings come from the shell script `sr -l` (~/work/dotfiles/bin), so
+-- filtering and order match the terminal. Decisions are read from the queue
+-- files here: `dq -l` lists only open ones, and this search needs them all,
+-- decided (✓), snoozed (~) and archived included.
 --
 --   :Sr [203 | words]    go to finding S203, or list findings (words filter)
 --   :Dq[!] [527 | words] same for decisions; ! = the personal queue
@@ -42,7 +44,6 @@ local function source(kind, personal)
   local dir = queue_dir(personal)
   return {
     files = { dir .. '/decisions.md', dir .. '/decisions-archive.md' },
-    cmd = { 'dq', personal and '-p' or '-w', '-l' },
     title = personal and 'Decisions (personal)' or 'Decisions (work)',
     starts = function(line)
       return line:match '^%- %[.%] .-%*%*D(%d+)%*%*'
@@ -51,9 +52,10 @@ local function source(kind, personal)
 end
 
 ---Map every ID to its file, line number and full text. First match wins, so
----the live queue beats the archive.
+---the live queue beats the archive. Also returns every entry as a list, since
+---the archive reuses some IDs.
 local function index(src)
-  local found = {}
+  local found, all = {}, {}
   for _, file in ipairs(src.files) do
     if vim.fn.filereadable(file) == 1 then
       local current
@@ -62,6 +64,7 @@ local function index(src)
         if id then
           current = { id = id, starts = src.starts, file = file, lnum = lnum, lines = { line } }
           found[id] = found[id] or current
+          all[#all + 1] = current
         elseif current and line:match '^%s+%S' then
           table.insert(current.lines, line)
         else
@@ -70,7 +73,7 @@ local function index(src)
       end
     end
   end
-  return found
+  return found, all
 end
 
 local function open(entry)
@@ -119,37 +122,86 @@ local function preview_text(kind, entry)
   return (row:gsub(' | ', '\n\n'))
 end
 
----@param kind 'S'|'D'
----@param words? string[]
----@param personal? boolean
-function M.list(kind, words, personal)
-  local src = source(kind, personal)
-  -- COLUMNS sets how much text the scripts print per line; the picker cuts it.
-  local out = vim.system(vim.list_extend(src.cmd, words or {}), { text = true, env = { COLUMNS = '300' } }):wait()
+---Every decision: open, snoozed, decided, then the archive; newest first in each.
+---@param words string[] each must match the ID, project or question
+local function decision_items(src, words)
+  local _, all = index(src)
+  local items = {}
+  for pos, entry in ipairs(all) do
+    local mark, rest = entry.lines[1]:match '^%- %[(.)%] .-%*%*D%d+%*%*[%s·]*(.*)'
+    local state = ({ [' '] = 0, ['~'] = 1 })[mark] or 2
+    local archived = entry.file ~= src.files[1]
+    local parts = vim.split(rest:gsub('%*%*', ''):gsub('`', ''), '%s*·%s*')
+    local text = rest
+    if #parts >= 3 then
+      text = ('%-10s %-12s %s%s'):format(parts[2]:sub(1, 10), parts[1]:sub(1, 12), ({ [0] = '', '~ ', '✓ ' })[state], table.concat(parts, ' · ', 3))
+    end
+    text = ('%-5s %s'):format('D' .. entry.id, text)
+    local haystack = text:lower()
+    local matches = vim.iter(words):all(function(word)
+      return haystack:find(word:lower(), 1, true) ~= nil
+    end)
+    if matches then
+      items[#items + 1] = {
+        text = text,
+        entry = entry,
+        preview = { text = preview_text('D', entry), ft = 'markdown' },
+        rank = { archived and 3 or state, -tonumber(entry.id), pos },
+      }
+    end
+  end
+  table.sort(items, function(a, b)
+    for i, value in ipairs(a.rank) do
+      if value ~= b.rank[i] then
+        return value < b.rank[i]
+      end
+    end
+    return false
+  end)
+  return items
+end
+
+---Open findings, as listed by `sr -l`. Returns nil if the script failed.
+---@param words string[]
+local function finding_items(src, words)
+  -- COLUMNS sets how much text the script prints per line; the picker cuts it.
+  local out = vim.system(vim.list_extend(src.cmd, words), { text = true, env = { COLUMNS = '300' } }):wait()
   if out.code ~= 0 then
     vim.notify(vim.trim(out.stderr), vim.log.levels.ERROR)
     return
   end
   local entries, items = index(src), {}
   for line in vim.gsplit(out.stdout, '\n') do
-    local id = line:match('^' .. kind .. '(%d+)%s')
+    local id = line:match '^S(%d+)%s'
     if id and entries[id] then
       items[#items + 1] = {
         text = line,
         entry = entries[id],
-        preview = { text = preview_text(kind, entries[id]), ft = 'markdown' },
+        preview = { text = preview_text('S', entries[id]), ft = 'markdown' },
       }
     end
   end
+  return items
+end
+
+---@param kind 'S'|'D'
+---@param words? string[]
+---@param personal? boolean
+function M.list(kind, words, personal)
+  local src = source(kind, personal)
+  local items = (kind == 'D' and decision_items or finding_items)(src, words or {})
+  if not items then
+    return
+  end
   if #items == 0 then
-    vim.notify(src.title .. ': nothing open matches', vim.log.levels.INFO)
+    vim.notify(src.title .. ': ' .. (kind == 'D' and 'nothing matches' or 'nothing open matches'), vim.log.levels.INFO)
     return
   end
   require('snacks').picker.pick {
     title = src.title,
     items = items,
     preview = 'preview',
-    -- Keep the scripts' order (most severe or newest first) and match whole
+    -- Keep the order built above (most severe or open first) and match whole
     -- strings, as `sr -l words` does.
     sort = { fields = { 'idx' } },
     matcher = { fuzzy = false },
