@@ -34,7 +34,7 @@ function M.setup()
   end
   vim.o.directory = STATE .. '/swap//,' .. vim.o.directory
 
-  vim.api.nvim_create_autocmd({ 'BufReadPre', 'BufNewFile', 'BufEnter', 'BufFilePost', 'BufWritePre' }, {
+  vim.api.nvim_create_autocmd({ 'BufReadPre', 'BufNewFile', 'BufEnter', 'BufFilePost', 'BufWritePre', 'FileWritePre', 'FileAppendPre' }, {
     group = vim.api.nvim_create_augroup('encrypted_state', { clear = true }),
     callback = function(ev)
       local path = vim.fn.resolve(vim.fn.fnamemodify(ev.match, ':p'))
