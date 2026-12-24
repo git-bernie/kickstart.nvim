@@ -998,9 +998,12 @@ require('lazy').setup {
       {
         '<leader>sW',
         function()
-          require('telescope.builtin').lsp_dynamic_workspace_symbols()
+          -- Hide third-party code here; <leader>ws searches everything. Vendor stays in the
+          -- LSP index so go-to-definition and completion still work for library code.
+          local ignore = vim.list_extend({ '/vendor/' }, require('telescope.config').values.file_ignore_patterns or {})
+          require('telescope.builtin').lsp_dynamic_workspace_symbols { file_ignore_patterns = ignore }
         end,
-        desc = '[S]earch [W]orkspace Symbols',
+        desc = '[S]earch [W]orkspace Symbols (no vendor)',
       },
       -- Buffers
       {
@@ -1316,8 +1319,9 @@ require('lazy').setup {
 
           -- Fuzzy find all the symbols in your current workspace.
           --  Similar to document symbols, except searches over your entire project.
-          map('<leader>ws', require('telescope.builtin').lsp_dynamic_workspace_symbols, '[W]orkspace [S]ymbols')
-          map('<leader>sW', require('telescope.builtin').lsp_dynamic_workspace_symbols, '[S]earch [W]orkspace Symbols')
+          --  Includes vendor/. The vendor-free version is the global <leader>sW; don't remap it here,
+          --  a buffer-local map would shadow it.
+          map('<leader>ws', require('telescope.builtin').lsp_dynamic_workspace_symbols, '[W]orkspace [S]ymbols (incl. vendor)')
 
           -- Rename the variable under your cursor.
           --  Most Language Servers support renaming across files, etc.
