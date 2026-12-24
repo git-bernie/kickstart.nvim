@@ -132,6 +132,7 @@ vim.keymap.set('n', '<leader>tN', function()
 end, { desc = '[t]oggle [n]umber and relative number' })
 
 vim.keymap.set('n', '<leader>tm', '<cmd>MarkdownPreviewToggle<CR>', { desc = '[T]oggle [m]arkdown preview', silent = false })
+vim.keymap.set('n', '<leader>tM', '<cmd>Markview toggle<CR>', { desc = '[T]oggle [M]arkview (this buffer)' })
 -- See nvim-treesitter-context
 -- vim.keymap.set('n', '<leader>tx', '<cmd>TSContext toggle<CR>', { desc = '[T]oggle TSConte[x]t', silent = false })
 --
