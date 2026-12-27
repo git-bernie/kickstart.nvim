@@ -18,6 +18,7 @@ return {
         -- markdown = { 'markdownlint' }, -- stop linting malformed help markdown files!
         php = { 'phpstan' },
         python = { 'ruff' },
+        yaml = { 'yamllint' }, -- also covers yaml.ansible (nvim-lint splits the filetype on '.')
         -- sql = { 'sqlfluff' },  -- too noisy without a project .sqlfluff config
       }
 
